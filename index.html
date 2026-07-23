@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TEC — Technical Electronics Club</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --graphite-950:#0a0c10;
+    --graphite-900:#12151b;
+    --graphite-850:#171b22;
+    --graphite-800:#1d222b;
+    --graphite-line:#262c37;
+    --blue:#1fb6ff;
+    --blue-deep:#0a84ff;
+    --blue-dim:#5fc9ff;
+    --yellow:#e4ff3a;
+    --white:#f2f5f8;
+    --muted:#8a93a6;
+    --muted-dim:#5b6376;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{
+    background:var(--graphite-950);
+    color:var(--white);
+    font-family:'Inter',sans-serif;
+    overflow-x:hidden;
+    -webkit-font-smoothing:antialiased;
+  }
+  ::selection{background:var(--blue);color:var(--graphite-950);}
+
+  .mono{font-family:'JetBrains Mono',monospace;}
+  .display{font-family:'Chakra Petch',sans-serif;}
+
+  a{color:inherit;text-decoration:none;}
+
+  /* ---------- background circuit texture (global, subtle, fixed) ---------- */
+  .board-texture{
+    position:fixed; inset:0; z-index:0; pointer-events:none;
+    background-image:
+      linear-gradient(var(--graphite-line) 1px, transparent 1px),
+      linear-gradient(90deg, var(--graphite-line) 1px, transparent 1px);
+    background-size:42px 42px;
+    opacity:0.05;
+  }
+
+  /* ================= NAV ================= */
+  nav{
+    position:fixed; top:0; left:0; right:0; z-index:100;
+    display:flex; align-items:center; justify-content:space-between;
+    padding:22px 6vw;
+    backdrop-filter:blur(14px);
+    background:rgba(10,12,16,0.55);
+    border-bottom:1px solid rgba(255,255,255,0.06);
+  }
+  .brand{display:flex; align-items:center; gap:10px;}
+  .brand-mark{
+    width:34px; height:34px; position:relative;
+    border:1.5px solid var(--blue);
+    border-radius:6px;
+    display:flex; align-items:center; justify-content:center;
+    box-shadow:0 0 14px rgba(31,182,255,0.55), inset 0 0 8px rgba(31,182,255,0.2);
+  }
+  .brand-mark::before{
+    content:'';
+    width:10px; height:10px;
+    background:var(--yellow);
+    border-radius:2px;
+    box-shadow:0 0 8px rgba(228,255,58,0.9);
+  }
+  .brand-text{
+    font-size:15px; letter-spacing:0.14em; font-weight:600;
+  }
+  .brand-text b{color:var(--blue);}
+  nav ul{
+    display:flex; gap:34px; list-style:none;
+  }
+  nav ul li a{
+    font-size:12.5px; letter-spacing:0.08em; text-transform:uppercase;
+    color:var(--muted); font-weight:500;
+    position:relative; padding-bottom:4px;
+    transition:color 0.25s;
+  }
+  nav ul li a:hover{color:var(--white);}
+  nav ul li a::after{
+    content:''; position:absolute; left:0; bottom:0; width:0; height:1px;
+    background:var(--blue); transition:width 0.25s;
+    box-shadow:0 0 6px var(--blue);
+  }
+  nav ul li a:hover::after{width:100%;}
+  .nav-cta{
+    font-size:12px; letter-spacing:0.08em; text-transform:uppercase; font-weight:600;
+    padding:9px 20px; border:1px solid var(--blue); border-radius:3px;
+    color:var(--blue); transition:all 0.25s;
+  }
+  .nav-cta:hover{background:var(--blue); color:var(--graphite-950); box-shadow:0 0 20px rgba(31,182,255,0.6);}
+  .nav-links-wrap{display:flex; align-items:center; gap:40px;}
+  @media(max-width:900px){ nav ul{display:none;} }
+
+  /* ================= HERO ================= */
+  .hero{
+    position:relative; min-height:100vh;
+    display:flex; align-items:center; justify-content:center;
+    overflow:hidden;
+    padding:120px 6vw 80px;
+  }
+  .hero-bg-gradient{
+    position:absolute; inset:0; z-index:0;
+    background:
+      radial-gradient(ellipse 60% 50% at 50% 0%, rgba(31,182,255,0.16), transparent 60%),
+      radial-gradient(ellipse 45% 40% at 85% 90%, rgba(228,255,58,0.06), transparent 60%),
+      linear-gradient(180deg, #0a0c10 0%, #0d1015 55%, #0a0c10 100%);
+  }
+  #circuit-svg{ position:absolute; inset:0; width:100%; height:100%; z-index:1; }
+  .hero-vignette{
+    position:absolute; inset:0; z-index:2; pointer-events:none;
+    background:radial-gradient(ellipse 70% 60% at 50% 45%, transparent 40%, rgba(10,12,16,0.85) 100%);
+  }
+
+  .hero-content{ position:relative; z-index:3; text-align:center; max-width:920px; }
+  .eyebrow{
+    display:inline-flex; align-items:center; gap:10px;
+    font-size:12px; letter-spacing:0.3em; text-transform:uppercase;
+    color:var(--blue-dim); font-family:'JetBrains Mono',monospace;
+    margin-bottom:26px;
+    padding:7px 16px; border:1px solid rgba(31,182,255,0.35); border-radius:20px;
+    background:rgba(31,182,255,0.06);
+  }
+  .eyebrow .dot{
+    width:6px; height:6px; border-radius:50%; background:var(--yellow);
+    box-shadow:0 0 8px var(--yellow);
+    animation:blink 1.6s infinite;
+  }
+  @keyframes blink{ 0%,100%{opacity:1;} 50%{opacity:0.25;} }
+
+  .hero h1{
+    font-family:'Chakra Petch', sans-serif;
+    font-weight:700;
+    font-size:clamp(38px, 6.4vw, 92px);
+    line-height:1.02;
+    letter-spacing:0.01em;
+    text-transform:uppercase;
+    background:linear-gradient(180deg, #ffffff 0%, #d4ecfb 55%, var(--blue-dim) 100%);
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+    text-shadow:0 0 60px rgba(31,182,255,0.25);
+  }
+  .hero h1 span{
+    display:block;
+    background:linear-gradient(90deg, var(--blue) 0%, var(--blue-dim) 50%, var(--yellow) 100%);
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+    font-size:0.4em; letter-spacing:0.5em; margin-top:18px; font-weight:600;
+  }
+  .hero-tagline{
+    margin-top:28px; font-size:16px; color:var(--muted);
+    font-family:'JetBrains Mono',monospace; letter-spacing:0.05em;
+  }
+  .hero-tagline b{color:var(--white); font-weight:500;}
+  .hero-tagline .sep{color:var(--yellow); margin:0 10px;}
+
+  .hero-actions{
+    margin-top:44px; display:flex; gap:16px; justify-content:center; flex-wrap:wrap;
+  }
+  .btn{
+    padding:15px 32px; border-radius:4px; font-size:13px; letter-spacing:0.1em;
+    text-transform:uppercase; font-weight:600; cursor:pointer; transition:all 0.25s;
+    display:inline-flex; align-items:center; gap:8px;
+  }
+  .btn-primary{
+    background:linear-gradient(90deg, var(--blue-deep), var(--blue));
+    color:#04101a;
+    box-shadow:0 0 30px rgba(31,182,255,0.4), inset 0 1px 0 rgba(255,255,255,0.3);
+  }
+  .btn-primary:hover{ box-shadow:0 0 44px rgba(31,182,255,0.65), inset 0 1px 0 rgba(255,255,255,0.3); transform:translateY(-2px); }
+  .btn-ghost{
+    border:1px solid rgba(255,255,255,0.18); color:var(--white); background:rgba(255,255,255,0.02);
+  }
+  .btn-ghost:hover{ border-color:var(--yellow); color:var(--yellow); box-shadow:0 0 20px rgba(228,255,58,0.15); }
+  .btn-outline-yellow{
+    border:1px solid rgba(228,255,58,0.4); color:var(--yellow); background:rgba(228,255,58,0.04);
+  }
+  .btn-outline-yellow:hover{ background:rgba(228,255,58,0.12); box-shadow:0 0 24px rgba(228,255,58,0.3); }
+
+  .scroll-cue{
+    position:absolute; bottom:36px; left:50%; transform:translateX(-50%);
+    z-index:3; display:flex; flex-direction:column; align-items:center; gap:8px;
+    color:var(--muted-dim); font-family:'JetBrains Mono',monospace; font-size:10px;
+    letter-spacing:0.2em; text-transform:uppercase;
+  }
+  .scroll-line{
+    width:1px; height:34px; background:linear-gradient(180deg, var(--blue), transparent);
+    animation:scrolldown 1.8s infinite;
+  }
+  @keyframes scrolldown{ 0%{opacity:0; transform:scaleY(0.3);} 40%{opacity:1;} 100%{opacity:0; transform:scaleY(1);} }
+
+  /* ================= STATS ================= */
+  .stats-section{ position:relative; z-index:2; padding:0 6vw 100px; margin-top:-40px;}
+  .stats-grid{
+    max-width:1200px; margin:0 auto;
+    display:grid; grid-template-columns:repeat(5,1fr); gap:1px;
+    background:var(--graphite-line);
+    border:1px solid var(--graphite-line);
+    border-radius:10px; overflow:hidden;
+  }
+  .stat-card{
+    background:rgba(18,21,27,0.9);
+    padding:32px 18px; text-align:center;
+    transition:background 0.3s;
+  }
+  .stat-card:hover{ background:rgba(31,182,255,0.06); }
+  .stat-num{
+    font-family:'Chakra Petch',sans-serif; font-weight:700; font-size:clamp(26px,3vw,38px);
+    color:var(--white);
+  }
+  .stat-num .plus{color:var(--blue);}
+  .stat-label{
+    margin-top:8px; font-size:11px; letter-spacing:0.12em; text-transform:uppercase;
+    color:var(--muted); font-family:'JetBrains Mono',monospace;
+  }
+  @media(max-width:900px){ .stats-grid{grid-template-columns:repeat(2,1fr);} }
+
+  /* ================= SECTION SHARED ================= */
+  section{ position:relative; z-index:2; padding:110px 6vw; }
+  .section-head{ max-width:640px; margin:0 auto 64px; text-align:center; }
+  .section-head .eyebrow2{
+    font-family:'JetBrains Mono',monospace; font-size:12px; letter-spacing:0.28em;
+    text-transform:uppercase; color:var(--yellow); margin-bottom:16px; display:block;
+  }
+  .section-head h2{
+    font-family:'Chakra Petch',sans-serif; font-weight:700; font-size:clamp(28px,3.6vw,46px);
+    text-transform:uppercase; letter-spacing:0.01em;
+  }
+  .section-head p{ margin-top:16px; color:var(--muted); font-size:15px; line-height:1.7; }
+
+  /* ---------- About / timeline ---------- */
+  .about-wrap{
+    max-width:1100px; margin:0 auto;
+    display:grid; grid-template-columns:0.9fr 1.1fr; gap:70px; align-items:center;
+  }
+  .about-copy .eyebrow2{
+    font-family:'JetBrains Mono',monospace; font-size:12px; letter-spacing:0.28em;
+    text-transform:uppercase; color:var(--yellow); margin-bottom:16px; display:block;
+  }
+  .about-copy h2{
+    font-family:'Chakra Petch',sans-serif; font-weight:700; font-size:clamp(26px,3vw,38px);
+    text-transform:uppercase; margin-bottom:20px; line-height:1.15;
+  }
+  .about-copy p{ color:var(--muted); font-size:15px; line-height:1.8; margin-bottom:16px; }
+  .about-copy p b{ color:var(--blue-dim); font-weight:600; }
+
+  .timeline{ position:relative; padding-left:36px; }
+  .timeline::before{
+    content:''; position:absolute; left:6px; top:4px; bottom:4px; width:1px;
+    background:linear-gradient(180deg, var(--blue), rgba(31,182,255,0.08));
+  }
+  .t-item{ position:relative; padding-bottom:38px; }
+  .t-item:last-child{ padding-bottom:0; }
+  .t-item::before{
+    content:''; position:absolute; left:-36px; top:2px; width:13px; height:13px;
+    border-radius:50%; background:var(--graphite-950); border:2px solid var(--blue);
+    box-shadow:0 0 10px rgba(31,182,255,0.7);
+  }
+  .t-item.gold::before{ border-color:var(--yellow); box-shadow:0 0 10px rgba(228,255,58,0.7); }
+  .t-year{ font-family:'JetBrains Mono',monospace; font-size:12px; color:var(--blue-dim); letter-spacing:0.1em; }
+  .t-title{ font-family:'Chakra Petch',sans-serif; font-weight:600; font-size:18px; margin:6px 0 6px; }
+  .t-desc{ color:var(--muted); font-size:13.5px; line-height:1.65; }
+  @media(max-width:850px){ .about-wrap{grid-template-columns:1fr;} }
+
+  /* ---------- Ecosystem cards ---------- */
+  .eco-grid{
+    max-width:1200px; margin:0 auto;
+    display:grid; grid-template-columns:repeat(3,1fr); gap:20px;
+  }
+  .eco-card{
+    position:relative; padding:34px 26px;
+    background:linear-gradient(160deg, rgba(255,255,255,0.03), rgba(255,255,255,0.01));
+    border:1px solid var(--graphite-line);
+    border-radius:12px; overflow:hidden;
+    transition:transform 0.3s, border-color 0.3s, box-shadow 0.3s;
+    backdrop-filter:blur(6px);
+  }
+  .eco-card:hover{
+    transform:translateY(-6px);
+    border-color:rgba(31,182,255,0.5);
+    box-shadow:0 20px 50px rgba(0,0,0,0.4), 0 0 30px rgba(31,182,255,0.15);
+  }
+  .eco-card::after{
+    content:''; position:absolute; top:0; right:0; width:70px; height:70px;
+    background:radial-gradient(circle at top right, rgba(31,182,255,0.18), transparent 70%);
+    opacity:0; transition:opacity 0.3s;
+  }
+  .eco-card:hover::after{ opacity:1; }
+  .eco-icon{
+    width:52px; height:52px; border-radius:10px;
+    display:flex; align-items:center; justify-content:center; font-size:24px;
+    background:rgba(31,182,255,0.08); border:1px solid rgba(31,182,255,0.25);
+    margin-bottom:20px; transition:all 0.3s;
+  }
+  .eco-card:hover .eco-icon{
+    background:rgba(31,182,255,0.18); box-shadow:0 0 22px rgba(31,182,255,0.4);
+    transform:scale(1.06);
+  }
+  .eco-idx{
+    position:absolute; top:24px; right:26px; font-family:'JetBrains Mono',monospace;
+    font-size:11px; color:var(--muted-dim); letter-spacing:0.1em;
+  }
+  .eco-card h3{
+    font-family:'Chakra Petch',sans-serif; font-weight:600; font-size:18px;
+    margin-bottom:10px; letter-spacing:0.01em;
+  }
+  .eco-card p{ color:var(--muted); font-size:13.5px; line-height:1.65; }
+  @media(max-width:900px){ .eco-grid{grid-template-columns:repeat(2,1fr);} }
+  @media(max-width:600px){ .eco-grid{grid-template-columns:1fr;} }
+
+  /* ---------- Growth pathway ---------- */
+  .pathway-wrap{ max-width:1180px; margin:0 auto; position:relative; }
+  .pathway-track{
+    display:grid; grid-template-columns:repeat(4,1fr); gap:0; position:relative;
+  }
+  .pathway-line{
+    position:absolute; top:34px; left:8%; right:8%; height:2px; z-index:0;
+    background:repeating-linear-gradient(90deg, var(--blue) 0 10px, transparent 10px 18px);
+    opacity:0.5;
+  }
+  .p-step{ position:relative; z-index:1; padding:0 16px; text-align:center; }
+  .p-node{
+    width:64px; height:64px; margin:0 auto 22px; border-radius:50%;
+    background:var(--graphite-900); border:2px solid var(--blue);
+    display:flex; align-items:center; justify-content:center; font-size:26px;
+    box-shadow:0 0 0 6px rgba(31,182,255,0.06), 0 0 22px rgba(31,182,255,0.35);
+    transition:all 0.3s;
+  }
+  .p-step:hover .p-node{ box-shadow:0 0 0 8px rgba(228,255,58,0.08), 0 0 30px rgba(228,255,58,0.45); border-color:var(--yellow); transform:scale(1.05); }
+  .p-phase{ font-family:'JetBrains Mono',monospace; font-size:11px; color:var(--muted-dim); letter-spacing:0.15em; text-transform:uppercase; margin-bottom:8px; }
+  .p-title{ font-family:'Chakra Petch',sans-serif; font-weight:600; font-size:17px; margin-bottom:10px; }
+  .p-desc{ color:var(--muted); font-size:13px; line-height:1.6; max-width:220px; margin:0 auto; }
+  @media(max-width:900px){
+    .pathway-track{grid-template-columns:1fr; gap:50px;}
+    .pathway-line{ width:2px; height:100%; top:0; bottom:0; left:32px; right:auto;
+      background:repeating-linear-gradient(180deg, var(--blue) 0 10px, transparent 10px 18px); }
+    .p-step{ text-align:left; padding-left:70px; }
+    .p-node{ position:absolute; left:0; top:0; margin:0; }
+  }
+
+  /* ---------- Vision / footer ---------- */
+  .vision-section{
+    text-align:center; padding:120px 6vw;
+    background:linear-gradient(180deg, transparent, rgba(31,182,255,0.03));
+    border-top:1px solid var(--graphite-line);
+  }
+  .vision-quote{
+    max-width:820px; margin:0 auto;
+    font-family:'Chakra Petch',sans-serif; font-weight:600;
+    font-size:clamp(18px,2.4vw,28px); line-height:1.55;
+    color:var(--white);
+  }
+  .vision-quote .hl{ color:var(--blue-dim); }
+  .vision-quote .hl2{ color:var(--yellow); }
+  .vision-mark{ font-size:60px; color:var(--blue); opacity:0.4; font-family:'Chakra Petch',sans-serif; line-height:0; }
+
+  footer{
+    padding:50px 6vw; border-top:1px solid var(--graphite-line);
+    display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:20px;
+    position:relative; z-index:2;
+  }
+  .footer-left{ display:flex; align-items:center; gap:12px; }
+  .footer-left span{ font-family:'JetBrains Mono',monospace; font-size:12px; color:var(--muted-dim); }
+  .footer-links{ display:flex; gap:26px; }
+  .footer-links a{ font-size:12px; color:var(--muted); letter-spacing:0.05em; transition:color 0.2s; }
+  .footer-links a:hover{ color:var(--blue); }
+</style>
+</head>
+<body>
+
+<div class="board-texture"></div>
+
+<nav>
+  <div class="brand">
+    <div class="brand-mark"></div>
+    <div class="brand-text">TEC <b>//</b> ELECTRONICS CLUB</div>
+  </div>
+  <div class="nav-links-wrap">
+    <ul>
+      <li><a href="#about">About</a></li>
+      <li><a href="#ecosystem">Ecosystem</a></li>
+      <li><a href="#pathway">Pathway</a></li>
+      <li><a href="#projects">Projects</a></li>
+      <li><a href="#contact">Contact</a></li>
+    </ul>
+    <a href="#" class="nav-cta">Join TEC</a>
+  </div>
+</nav>
+
+<!-- ================= HERO ================= -->
+<section class="hero" id="home">
+  <div class="hero-bg-gradient"></div>
+  <svg id="circuit-svg"></svg>
+  <div class="hero-vignette"></div>
+
+  <div class="hero-content">
+    <div class="eyebrow"><span class="dot"></span> SYSTEM ONLINE — CAMPUS ELECTRONICS DIVISION</div>
+    <h1>Technical Electronics<br>Club<span>Learn · Build · Innovate · Lead</span></h1>
+    <div class="hero-tagline">&lt; <b>500+ builders</b> <span class="sep">/</span> <b>9 innovation cells</b> <span class="sep">/</span> <b>1 mission</b> &gt;</div>
+    <div class="hero-actions">
+      <a href="#" class="btn btn-primary">⚡ Join TEC</a>
+      <a href="#projects" class="btn btn-ghost">Explore Projects</a>
+      <a href="#" class="btn btn-outline-yellow">Upcoming Events</a>
+    </div>
+  </div>
+
+  <div class="scroll-cue"><span>Scroll</span><div class="scroll-line"></div></div>
+</section>
+
+<!-- ================= STATS ================= -->
+<div class="stats-section">
+  <div class="stats-grid">
+    <div class="stat-card"><div class="stat-num" data-target="500">0<span class="plus">+</span></div><div class="stat-label">Members</div></div>
+    <div class="stat-card"><div class="stat-num" data-target="100">0<span class="plus">+</span></div><div class="stat-label">Projects</div></div>
+    <div class="stat-card"><div class="stat-num" data-target="25">0<span class="plus">+</span></div><div class="stat-label">Workshops</div></div>
+    <div class="stat-card"><div class="stat-num" data-target="10">0<span class="plus">+</span></div><div class="stat-label">Industry Visits</div></div>
+    <div class="stat-card"><div class="stat-num" data-target="5">0<span class="plus">+</span></div><div class="stat-label">Patents</div></div>
+  </div>
+</div>
+
+<!-- ================= ABOUT ================= -->
+<section id="about">
+  <div class="about-wrap">
+    <div class="about-copy">
+      <span class="eyebrow2">// About TEC</span>
+      <h2>Where Circuits Meet Ambition</h2>
+      <p>Founded by a small group of students who preferred soldering irons to spectator seats, TEC has grown into the college's home base for <b>embedded systems, VLSI, robotics and drone engineering</b>.</p>
+      <p><b>Our vision</b> is a campus where every student can turn a datasheet into a working prototype. <b>Our mission</b> is to make that path — learn, build, innovate, lead — as short as possible.</p>
+    </div>
+    <div class="timeline">
+      <div class="t-item">
+        <div class="t-year">// INCEPTION</div>
+        <div class="t-title">The Club is Founded</div>
+        <div class="t-desc">A handful of students and one faculty mentor turn a lab bench into TEC's first workspace.</div>
+      </div>
+      <div class="t-item">
+        <div class="t-year">// VISION</div>
+        <div class="t-title">Building the Ecosystem</div>
+        <div class="t-desc">Nine specialized cells formed — from Drones to VLSI — each with its own mentors and roadmap.</div>
+      </div>
+      <div class="t-item gold">
+        <div class="t-year">// MILESTONE</div>
+        <div class="t-title">First Patents Filed</div>
+        <div class="t-desc">Student-led research crosses from prototype to protected innovation.</div>
+      </div>
+      <div class="t-item">
+        <div class="t-year">// TODAY</div>
+        <div class="t-title">500+ Active Builders</div>
+        <div class="t-desc">CHARGE, our flagship fest, industry MoUs, and a growing project repository power the club forward.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= ECOSYSTEM ================= -->
+<section id="ecosystem">
+  <div class="section-head">
+    <span class="eyebrow2">// TEC Innovation Ecosystem</span>
+    <h2>Nine Cells. One Circuit.</h2>
+    <p>Every discipline under one board — each cell independently driven, all of them wired to the same mission.</p>
+  </div>
+  <div class="eco-grid">
+    <div class="eco-card"><div class="eco-idx">01</div><div class="eco-icon">🚁</div><h3>Drone Innovation Wing</h3><p>Design, assembly and flight-testing of autonomous and FPV drone systems.</p></div>
+    <div class="eco-card"><div class="eco-idx">02</div><div class="eco-icon">💡</div><h3>Innovation & Patent Cell</h3><p>Turning student ideas into filed patents, with mentorship at every stage.</p></div>
+    <div class="eco-card"><div class="eco-idx">03</div><div class="eco-icon">🤖</div><h3>Embedded Systems Cell</h3><p>Microcontrollers, IoT and real-time systems — from firmware to field deployment.</p></div>
+    <div class="eco-card"><div class="eco-idx">04</div><div class="eco-icon">🔲</div><h3>VLSI Design Cell</h3><p>RTL to silicon — digital design, verification and chip-level thinking.</p></div>
+    <div class="eco-card"><div class="eco-idx">05</div><div class="eco-icon">🛠</div><h3>Project Development Cell</h3><p>The build floor — where every cell's ideas become working hardware.</p></div>
+    <div class="eco-card"><div class="eco-idx">06</div><div class="eco-icon">🏭</div><h3>Industry Connect Cell</h3><p>Industrial visits, guest lectures and MoUs that link the lab to the field.</p></div>
+    <div class="eco-card"><div class="eco-idx">07</div><div class="eco-icon">📚</div><h3>Learning & Training Cell</h3><p>Structured workshops and resources that take members from basics to depth.</p></div>
+    <div class="eco-card"><div class="eco-idx">08</div><div class="eco-icon">🏆</div><h3>Competition & Hackathon Cell</h3><p>Fielding teams for hackathons and technical competitions year-round.</p></div>
+    <div class="eco-card"><div class="eco-idx">09</div><div class="eco-icon">💼</div><h3>Career Development Cell</h3><p>Resume, interview and placement support built around a technical portfolio.</p></div>
+  </div>
+</section>
+
+<!-- ================= GROWTH PATHWAY ================= -->
+<section id="pathway">
+  <div class="section-head">
+    <span class="eyebrow2">// TEC Growth Pathway</span>
+    <h2>Your Signal Path Through TEC</h2>
+    <p>A routed progression — four stages, no dead ends.</p>
+  </div>
+  <div class="pathway-wrap">
+    <div class="pathway-track">
+      <div class="pathway-line"></div>
+      <div class="p-step">
+        <div class="p-node">🌱</div>
+        <div class="p-phase">Stage 01</div>
+        <div class="p-title">Foundation Program</div>
+        <div class="p-desc">Electronics fundamentals, tools and your first working circuit.</div>
+      </div>
+      <div class="p-step">
+        <div class="p-node">💡</div>
+        <div class="p-phase">Stage 02</div>
+        <div class="p-title">Innovation Program</div>
+        <div class="p-desc">Idea generation, prototyping sprints and your first team project.</div>
+      </div>
+      <div class="p-step">
+        <div class="p-node">🎯</div>
+        <div class="p-phase">Stage 03</div>
+        <div class="p-title">Domain Specialization</div>
+        <div class="p-desc">Go deep in a cell — drones, VLSI, embedded — with dedicated mentors.</div>
+      </div>
+      <div class="p-step">
+        <div class="p-node">🚀</div>
+        <div class="p-phase">Stage 04</div>
+        <div class="p-title">Professional Excellence</div>
+        <div class="p-desc">Patents, publications and placements — carrying TEC into your career.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= VISION ================= -->
+<section class="vision-section" id="contact">
+  <div class="vision-mark">“</div>
+  <div class="vision-quote">
+    The TEC website is the <span class="hl">digital headquarters</span> of the Electronics Club — learning, innovation, collaboration and student growth, <span class="hl2">wired onto a single board.</span>
+  </div>
+</section>
+
+<footer>
+  <div class="footer-left">
+    <div class="brand-mark" style="width:26px;height:26px;"></div>
+    <span>TEC © 2026 — TECHNICAL ELECTRONICS CLUB</span>
+  </div>
+  <div class="footer-links">
+    <a href="#">Instagram</a>
+    <a href="#">LinkedIn</a>
+    <a href="#">Email</a>
+  </div>
+</footer>
+
+<script>
+// ---------- Animated counters ----------
+const counters = document.querySelectorAll('.stat-num');
+const io = new IntersectionObserver((entries)=>{
+  entries.forEach(entry=>{
+    if(entry.isIntersecting){
+      const el = entry.target;
+      const target = parseInt(el.getAttribute('data-target'));
+      let cur = 0;
+      const plusSpan = el.querySelector('.plus');
+      const step = Math.max(1, Math.floor(target/40));
+      const timer = setInterval(()=>{
+        cur += step;
+        if(cur >= target){ cur = target; clearInterval(timer); }
+        el.childNodes[0].nodeValue = cur;
+      }, 30);
+      io.unobserve(el);
+    }
+  });
+},{threshold:0.4});
+counters.forEach(c=>io.observe(c));
+
+// ---------- Procedural PCB trace background ----------
+(function(){
+  const svg = document.getElementById('circuit-svg');
+  const NS = 'http://www.w3.org/2000/svg';
+
+  function build(){
+    svg.innerHTML = '';
+    const w = window.innerWidth, h = window.innerHeight;
+    svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
+
+    const defs = document.createElementNS(NS,'defs');
+    defs.innerHTML = `
+      <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+        <feGaussianBlur stdDeviation="2.4" result="b"/>
+        <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+      </filter>`;
+    svg.appendChild(defs);
+
+    const grid = 44;
+    const numTraces = Math.max(14, Math.floor(w/110));
+    const paths = [];
+
+    for(let i=0;i<numTraces;i++){
+      const startEdge = Math.floor(Math.random()*4);
+      let x,y;
+      if(startEdge===0){ x = -20; y = Math.round(Math.random()*h/grid)*grid; }
+      else if(startEdge===1){ x = w+20; y = Math.round(Math.random()*h/grid)*grid; }
+      else if(startEdge===2){ x = Math.round(Math.random()*w/grid)*grid; y = -20; }
+      else { x = Math.round(Math.random()*w/grid)*grid; y = h+20; }
+
+      let pts = [[x,y]];
+      let cx = Math.round(x/grid)*grid, cy = Math.round(y/grid)*grid;
+      const bends = 2 + Math.floor(Math.random()*3);
+      let horizontal = Math.random()>0.5;
+      for(let b=0;b<bends;b++){
+        if(horizontal){ cx += (Math.random()>0.5?1:-1) * grid * (1+Math.floor(Math.random()*4)); }
+        else { cy += (Math.random()>0.5?1:-1) * grid * (1+Math.floor(Math.random()*4)); }
+        cx = Math.max(0, Math.min(w, cx));
+        cy = Math.max(0, Math.min(h, cy));
+        pts.push([cx,cy]);
+        horizontal = !horizontal;
+      }
+      paths.push(pts);
+    }
+
+    paths.forEach((pts, idx)=>{
+      let d = `M ${pts[0][0]} ${pts[0][1]} `;
+      for(let i=1;i<pts.length;i++){ d += `L ${pts[i][0]} ${pts[i][1]} `; }
+
+      const path = document.createElementNS(NS,'path');
+      path.setAttribute('d', d);
+      path.setAttribute('fill','none');
+      path.setAttribute('stroke','rgba(31,182,255,0.16)');
+      path.setAttribute('stroke-width','1.2');
+      svg.appendChild(path);
+
+      // vias at bend points
+      for(let i=1;i<pts.length-1;i++){
+        const via = document.createElementNS(NS,'circle');
+        via.setAttribute('cx', pts[i][0]);
+        via.setAttribute('cy', pts[i][1]);
+        via.setAttribute('r', Math.random()>0.85 ? 3.4 : 2.2);
+        via.setAttribute('fill', Math.random()>0.85 ? 'rgba(228,255,58,0.55)' : 'rgba(31,182,255,0.4)');
+        svg.appendChild(via);
+      }
+
+      // animated pulse traveling along the trace
+      if(idx % 2 === 0){
+        const len = pts.reduce((acc,p,i)=> i===0?0:acc+Math.hypot(p[0]-pts[i-1][0], p[1]-pts[i-1][1]), 0);
+        const pulse = document.createElementNS(NS,'circle');
+        pulse.setAttribute('r','3.2');
+        pulse.setAttribute('fill', idx % 4 === 0 ? '#e4ff3a' : '#1fb6ff');
+        pulse.setAttribute('filter','url(#glow)');
+        const animate = document.createElementNS(NS,'animateMotion');
+        animate.setAttribute('dur', (7 + Math.random()*8).toFixed(1)+'s');
+        animate.setAttribute('repeatCount','indefinite');
+        animate.setAttribute('path', d);
+        animate.setAttribute('begin', (Math.random()*6).toFixed(1)+'s');
+        pulse.appendChild(animate);
+        svg.appendChild(pulse);
+      }
+    });
+  }
+
+  build();
+  let resizeTimer;
+  window.addEventListener('resize', ()=>{
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(build, 250);
+  });
+})();
+</script>
+
+</body>
+</html>
